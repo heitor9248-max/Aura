@@ -18,7 +18,7 @@ object Calculadora {
         f = f.replace("por cento de", "*0.01*")
         palavras.forEach { (p, s) -> f = f.replace(p, s) }
 
-        val expressao = f.replace(Regex("[^0-9+*/(). -]"), "").trim()
+        val expressao = f.replace(Regex("[^0-9*/(). +-]"), "").trim()
         if (expressao.isBlank() || !expressao.any { it.isDigit() }) return null
         if (!expressao.any { it in "+-*/" }) return null
         return try {
