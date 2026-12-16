@@ -1,0 +1,52 @@
+COLOQUE NESTA PASTA O MODELO DA PALAVRA "AURA"
+
+Nome obrigatorio do arquivo:
+
+    aura.onnx
+
+--------------------------------------------------------------------
+VOCE NAO PRECISA DISSO PARA COMECAR A TESTAR
+--------------------------------------------------------------------
+A biblioteca openWakeWord ja vem com modelos prontos embutidos.
+Deixe no Config.kt:
+
+    const val USAR_MODELO_PERSONALIZADO = false
+    const val MODELO_EMBUTIDO = "HEY_JARVIS"
+
+E o app vai escutar a palavra "Hey Jarvis" so para voce confirmar que
+a escuta continua funciona. Depois e so treinar o modelo "Aura".
+
+--------------------------------------------------------------------
+COMO TREINAR O MODELO "AURA" (GRATIS)
+--------------------------------------------------------------------
+1. Acesse o notebook oficial da openWakeWord (Google Colab):
+
+   https://colab.research.google.com/drive/1q1oe2zOyZp7UsB3jJiQ1IFn8z5YfjwEb
+
+2. No campo do nome da palavra, digite:  aura
+3. Rode todas as celulas. O treino padrao leva menos de 1 hora.
+4. Ao final, o notebook gera varios arquivos. Pegue o arquivo
+   terminado em  .onnx  (o modelo do classificador).
+5. Renomeie para  aura.onnx  e coloque nesta pasta.
+6. No Config.kt, mude para:
+
+    const val USAR_MODELO_PERSONALIZADO = true
+
+--------------------------------------------------------------------
+DETALHES TECNICOS
+--------------------------------------------------------------------
+O modelo precisa ter:
+  entrada  no formato [1, 16, 96]
+  saida    no formato [1, 1]   (pontuacao de 0 a 1)
+
+Esses dois arquivos vem junto com a biblioteca e NAO precisam ser
+colocados aqui:
+  melspectrogram.onnx    (audio 16 kHz -> espectrograma mel)
+  embedding_model.onnx   (espectrograma -> vetor de 96 numeros)
+
+--------------------------------------------------------------------
+LICENCA
+--------------------------------------------------------------------
+Codigo da biblioteca: Apache 2.0 (uso livre).
+Modelos pre-treinados: CC BY-NC-SA 4.0 - uso nao comercial.
+Para uso pessoal no seu celular, esta tudo certo.

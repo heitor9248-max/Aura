@@ -1,0 +1,4 @@
+-keep class com.aura.assistente.** { *; }
+-keep class com.openwakeword.** { *; }
+-dontwarn okhttp3.**
+-dontwarn openwakeword.**

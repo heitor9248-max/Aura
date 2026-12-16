@@ -1,0 +1,16 @@
+Coloque nesta pasta o arquivo da palavra-chave treinada na Picovoice.
+
+Nome obrigatorio do arquivo:
+
+    aura_pt_android.ppn
+
+Como obter:
+  1. https://console.picovoice.ai/  (conta gratuita)
+  2. Menu "Porcupine" > "Train Wake Word"
+  3. Palavra: Aura      Idioma: Portuguese (Brazil)
+  4. Treinar e baixar o arquivo .ppn
+  5. Renomear para aura_pt_android.ppn e colocar aqui
+
+Enquanto este arquivo nao existir, o app usa a palavra de exemplo
+"Jarvis" (que ja vem na biblioteca Porcupine) apenas para voce testar
+se a escuta continua esta funcionando.
