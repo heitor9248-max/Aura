@@ -37,14 +37,12 @@ fun EsferaAura(ativa: Boolean, modifier: Modifier = Modifier) {
             val centro = Offset(size.width / 2f, size.height / 2f)
             val raio = size.minDimension / 2f * escala
 
-            // halo
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(Color(0x5522D3EE), Color(0x000B1B3A)),
                     center = centro, radius = raio * 1.6f),
                 radius = raio * 1.6f, center = centro)
 
-            // esfera
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(Color(0xFF67E8F9), Color(0xFF22D3EE),
@@ -52,7 +50,6 @@ fun EsferaAura(ativa: Boolean, modifier: Modifier = Modifier) {
                     center = centro, radius = raio),
                 radius = raio, center = centro)
 
-            // anel girando
             drawArc(
                 color = Color(0xFFA78BFA),
                 startAngle = rotacao, sweepAngle = 120f,
