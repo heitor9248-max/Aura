@@ -5,7 +5,7 @@ object Calculadora {
 
     private val palavras = mapOf(
         "mais" to "+", "menos" to "-", "vezes" to "*", "multiplicado por" to "*",
-        "dividido por" to "/", "dividido" to "/", "por cento de" to "*0.01*"
+        "dividido por" to "/", "dividido" to "/"
     )
 
     fun calcular(frase: String): String? {
@@ -15,11 +15,10 @@ object Calculadora {
             .replace(",", ".").trim()
         if (f.isBlank()) return null
 
-        // "por cento de" precisa vir antes de "por"
         f = f.replace("por cento de", "*0.01*")
-        palavras.forEach { (p, s) -> if (p != "por cento de") f = f.replace(p, s) }
+        palavras.forEach { (p, s) -> f = f.replace(p, s) }
 
-        val expressao = f.replace(Regex("[^0-9+\-*/(). ]"), "").trim()
+        val expressao = f.replace(Regex("[^0-9+*/(). -]"), "").trim()
         if (expressao.isBlank() || !expressao.any { it.isDigit() }) return null
         if (!expressao.any { it in "+-*/" }) return null
         return try {
@@ -27,7 +26,6 @@ object Calculadora {
         } catch (e: Exception) { null }
     }
 
-    /** Parser simples com precedencia de * e /. */
     private fun avaliar(expr: String): Double {
         val limpa = expr.replace(" ", "")
         val termos = mutableListOf<Double>()
