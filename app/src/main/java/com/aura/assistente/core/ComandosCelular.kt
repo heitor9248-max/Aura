@@ -8,7 +8,6 @@ import android.content.pm.PackageManager
 import android.hardware.camera2.CameraManager
 import android.media.AudioManager
 import android.net.Uri
-import android.os.Build
 import android.provider.AlarmClock
 import android.provider.ContactsContract
 import android.provider.MediaStore
@@ -16,11 +15,7 @@ import android.provider.Settings
 import androidx.core.content.ContextCompat
 import java.net.URLEncoder
 
-/**
- * Executa os comandos que mexem no proprio celular.
- * Devolve um texto curto: o que a Aura vai FALAR depois de agir,
- * ou null quando o comando nao era de celular (e deve ir para a IA).
- */
+/** Executa os comandos que mexem no proprio celular. */
 class ComandosCelular(private val ctx: Context) {
 
     var lanternaAcesa = false
@@ -35,7 +30,6 @@ class ComandosCelular(private val ctx: Context) {
 
         return when {
 
-            // ---------- APLICATIVOS ----------
             tem(f, "abra o whatsapp", "abrir whatsapp", "abre whatsapp") ->
                 abrirPacote("com.whatsapp", "WhatsApp")
 
@@ -83,13 +77,12 @@ class ComandosCelular(private val ctx: Context) {
                 "Abrindo o WiFi."
             }
 
-            tem(f, "abra o bluetooth") -> {
+            tem(f, "abra o bluetooth", "abrir bluetooth") -> {
                 ctx.startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                 "Abrindo o Bluetooth."
             }
 
-            // ---------- LANTERNA ----------
             tem(f, "acenda a lanterna", "ligue a lanterna", "ligar lanterna") -> {
                 ligarLanterna(true); "Lanterna ligada."
             }
@@ -97,7 +90,6 @@ class ComandosCelular(private val ctx: Context) {
                 ligarLanterna(false); "Lanterna desligada."
             }
 
-            // ---------- VOLUME ----------
             tem(f, "aumente o volume", "aumenta o volume") -> {
                 ajustarVolume(AudioManager.ADJUST_RAISE, 2); "Volume aumentado."
             }
@@ -110,10 +102,8 @@ class ComandosCelular(private val ctx: Context) {
                 "Celular no modo silencioso."
             }
 
-            // ---------- ALARME ----------
             tem(f, "me acorde", "crie um alarme", "coloque um alarme", "despertador") -> alarme(f)
 
-            // ---------- NAVEGADOR / PESQUISA ----------
             f.startsWith("pesquise ") || f.startsWith("pesquisar ") ||
             f.startsWith("procure ") || f.startsWith("busque ") -> {
                 val termo = f.substringAfter(' ').trim()
@@ -126,7 +116,7 @@ class ComandosCelular(private val ctx: Context) {
                 }
             }
 
-            f.startsWith("youtube ") || tem(f, "no youtube") -> {
+            f.startsWith("youtube ") || tem(f, "no youtube", "no youtube ") -> {
                 val termo = f.removePrefix("youtube ").replace("no youtube", "").trim()
                 val i = Intent(Intent.ACTION_VIEW,
                     Uri.parse("https://www.youtube.com/results?search_query=" +
@@ -136,7 +126,6 @@ class ComandosCelular(private val ctx: Context) {
                 "Buscando $termo no YouTube."
             }
 
-            // ---------- MAPAS ----------
             f.startsWith("navegue para ") || f.startsWith("me leve para ") ||
             f.startsWith("rota para ") -> {
                 val destino = f.substringAfter(" para ").trim()
@@ -156,14 +145,13 @@ class ComandosCelular(private val ctx: Context) {
                 }
             }
 
-            // ---------- TELEFONE ----------
             f.startsWith("ligue para ") || f.startsWith("ligar para ") -> {
                 val nome = f.substringAfter(" para ").trim()
                 if (nome.isBlank()) null else ligar(nome)
             }
 
-            // ---------- WHATSAPP ----------
-            f.startsWith("mande mensagem", "envie mensagem", "manda mensagem") -> {
+            f.startsWith("mande mensagem") || f.startsWith("envie mensagem") ||
+            f.startsWith("manda mensagem") -> {
                 val resto = f.substringAfter("mensagem").trim()
                     .removePrefix("para").trim()
                 if (resto.isBlank()) {
@@ -176,15 +164,12 @@ class ComandosCelular(private val ctx: Context) {
                 }
             }
 
-            // ---------- BATERIA ----------
             tem(f, "nivel da bateria", "quanta bateria", "como esta a bateria") ->
                 nivelBateria()
 
             else -> null
         }
     }
-
-    // ----------------------------- Implementacoes -----------------------------
 
     private fun tem(texto: String, vararg chaves: String) =
         chaves.any { texto.contains(it) }
@@ -197,16 +182,16 @@ class ComandosCelular(private val ctx: Context) {
         return "Abrindo o $nomeAmigavel."
     }
 
-    private fun ligarLanterna(ligar: Boolean): Unit {
+    private fun ligarLanterna(ligar: Boolean) {
         try {
             val cm = ctx.getSystemService(Context.CAMERA_SERVICE) as CameraManager
-            val id = cm.cameraIdList.firstOrNull { 
+            val id = cm.cameraIdList.firstOrNull {
                 cm.getCameraCharacteristics(it)
                     .get(android.hardware.camera2.CameraCharacteristics.FLASH_INFO_AVAILABLE) == true
             } ?: return
             cm.setTorchMode(id, ligar)
             lanternaAcesa = ligar
-        } catch (e: Exception) { /* aparelho sem flash */ }
+        } catch (e: Exception) { }
     }
 
     private fun ajustarVolume(direcao: Int, passos: Int) {
@@ -215,7 +200,6 @@ class ComandosCelular(private val ctx: Context) {
     }
 
     private fun alarme(f: String): String {
-        // Procura "as 6", "as 6 e 30", "as 06:30"
         val regex = Regex("""(\d{1,2})\s*(?:h|:|e)\s*(\d{2})?""")
         val achado = regex.find(f.substringAfter("as", f))
         val h = achado?.groupValues?.get(1)?.toIntOrNull() ?: 7
@@ -272,8 +256,7 @@ class ComandosCelular(private val ctx: Context) {
                 Uri.parse("https://wa.me/$limpo?text=" +
                     URLEncoder.encode(mensagem, "UTF-8")))
         } else {
-            Intent(Intent.ACTION_SENDTO,
-                Uri.parse("smsto:"))
+            Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:"))
                 .putExtra("sms_body", mensagem)
         }
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
