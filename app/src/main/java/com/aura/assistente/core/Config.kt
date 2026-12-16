@@ -26,8 +26,8 @@ object Config {
     //      Groq:   https://console.groq.com/keys           (gratuito)
     //      OpenAI: https://platform.openai.com/api-keys    (pago)
     // ---------------------------------------------------------------
-    const val PROVEDOR = "gemini"
-    const val CHAVE_API = "COLE_SUA_CHAVE_AQUI"
+    const val PROVEDOR = "groq"
+    const val CHAVE_API = ". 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"
 
     const val MODELO_GEMINI = "gemini-2.0-flash"
     const val MODELO_GROQ   = "llama-3.3-70b-versatile"
