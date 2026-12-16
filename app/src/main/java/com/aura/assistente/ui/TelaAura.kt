@@ -54,40 +54,39 @@ fun TelaAura(vm: AuraViewModel = viewModel()) {
                 fontSize = 30.sp, fontWeight = FontWeight.Bold)
 
             Spacer(Modifier.height(4.dp))
-            EsferaAura(ativa = vm.ouvindo || vm.processando)
+            EsferaAura(ativa = vm.ouvindo.value || vm.processando.value)
 
             Text(
                 when {
-                    vm.ouvindo -> "Estou ouvindo..."
-                    vm.processando -> "Pensando..."
-                    vm.escutaContinua -> "Escutando \"Aura\"..."
+                    vm.ouvindo.value -> "Estou ouvindo..."
+                    vm.processando.value -> "Pensando..."
+                    vm.escutaContinua.value -> "Escutando \"Aura\"..."
                     else -> "Toque no microfone ou ligue a escuta continua"
                 },
                 color = Color(0xFFA5B4FC), fontSize = 15.sp)
 
             Spacer(Modifier.height(8.dp))
 
-            // ---- Botao de escuta continua (palavra-chave) ----
             Button(
                 onClick = {
-                    if (vm.escutaContinua) vm.desligarEscutaContinua()
+                    if (vm.escutaContinua.value) vm.desligarEscutaContinua()
                     else vm.ligarEscutaContinua()
                 },
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = if (vm.escutaContinua) Color(0xFF7C3AED)
+                    containerColor = if (vm.escutaContinua.value) Color(0xFF7C3AED)
                                      else Color(0xFF1E293B),
                     contentColor = Color.White),
                 shape = RoundedCornerShape(20.dp)
             ) {
                 Text(
-                    if (vm.escutaContinua) "● Escuta continua LIGADA"
-                    else "Ligar escuta continua (palavra \"Aura\")",
+                    if (vm.escutaContinua.value) "Escuta continua LIGADA"
+                    else "Ligar escuta continua (palavra Aura)",
                     fontSize = 13.sp)
             }
 
-            if (vm.aviso.isNotBlank()) {
+            if (vm.aviso.value.isNotBlank()) {
                 Spacer(Modifier.height(4.dp))
-                Text(vm.aviso, color = Color(0xFF94A3B8), fontSize = 12.sp)
+                Text(vm.aviso.value, color = Color(0xFF94A3B8), fontSize = 12.sp)
             }
 
             Spacer(Modifier.height(10.dp))
@@ -156,8 +155,8 @@ fun TelaAura(vm: AuraViewModel = viewModel()) {
                 }
 
                 FloatingActionButton(
-                    onClick = { if (vm.ouvindo) vm.parar() else vm.ouvir() },
-                    containerColor = if (vm.ouvindo) Color(0xFFEF4444) else Color(0xFF22D3EE),
+                    onClick = { if (vm.ouvindo.value) vm.parar() else vm.ouvir() },
+                    containerColor = if (vm.ouvindo.value) Color(0xFFEF4444) else Color(0xFF22D3EE),
                     contentColor = Color(0xFF06202B),
                     modifier = Modifier.size(72.dp)
                 ) {
