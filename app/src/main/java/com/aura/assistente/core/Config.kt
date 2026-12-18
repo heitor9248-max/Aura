@@ -5,11 +5,11 @@ package com.aura.assistente.core
  * ==================================================================
  * Provedor: GROQ.
  *
- * ATENCAO: a chave NAO fica neste arquivo.
- * Ela e guardada como Secret do repositorio, com o nome GROQ_API_KEY,
- * e o workflow do GitHub a injeta na compilacao.
+ * A chave NAO fica neste arquivo. Ela e guardada como Secret do
+ * repositorio, com o nome GROQ_API_KEY, e o workflow a injeta na
+ * compilacao.
  *
- * Para trocar a chave, edite o Secret em:
+ * Para trocar a chave:
  *   Settings > Secrets and variables > Actions > GROQ_API_KEY
  * ==================================================================
  */
@@ -19,13 +19,20 @@ object Config {
 
     // ---------------------------------------------------------------
     // INTELIGENCIA ARTIFICIAL
-    // O valor abaixo e substituido pelo workflow durante a compilacao.
+    // O valor de CHAVE_API e substituido pelo workflow na compilacao.
     // ---------------------------------------------------------------
     const val PROVEDOR = "groq"
     const val CHAVE_API = "GROQ_KEY_PLACEHOLDER"
 
+    /**
+     * Modelo usado. Precisa existir na SUA conta do Groq.
+     * Modelos disponiveis hoje: openai/gpt-oss-120b
+     *                           openai/gpt-oss-20b
+     *                           qwen/qwen3.6-27b
+     */
+    const val MODELO_GROQ   = "openai/gpt-oss-20b"
+
     const val MODELO_GEMINI = "gemini-2.0-flash"
-    const val MODELO_GROQ   = "llama-3.3-70b-versatile"
     const val MODELO_OPENAI = "gpt-4o-mini"
     const val MODELO_CLAUDE = "claude-sonnet-4-5"
 
@@ -56,6 +63,5 @@ Se nao souber algo, diga que nao sabe. Nunca invente dados.
     // ---------------------------------------------------------------
     // BOTAO FLUTUANTE
     // ---------------------------------------------------------------
-    /** Segundos que o botao fica visivel depois de ouvir "Aura". */
     const val SEGUNDOS_BOTAO_VISIVEL = 10
 }
