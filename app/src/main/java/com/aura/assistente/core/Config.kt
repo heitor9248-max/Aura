@@ -3,24 +3,23 @@ package com.aura.assistente.core
 /**
  * CONFIGURACAO DA AURA
  * ==================================================================
- * Provedor atual: CLAUDE (Anthropic).
- * Chave comeca com sk-ant-  e exige credito na conta.
+ * Provedor: GROQ.
+ *
+ * ATENCAO: a chave NAO fica neste arquivo.
+ * Ela e guardada como Secret do repositorio, com o nome GROQ_API_KEY,
+ * e o workflow do GitHub a injeta na compilacao.
+ *
+ * Para trocar a chave, edite o Secret em:
+ *   Settings > Secrets and variables > Actions > GROQ_API_KEY
  * ==================================================================
  */
 object Config {
 
     const val NOME_ASSISTENTE = "Aura"
 
-    // ---------------------------------------------------------------
-    // INTELIGENCIA ARTIFICIAL - CLAUDE
-    //    Chave: https://console.anthropic.com/settings/keys
-    // ---------------------------------------------------------------
-    const val PROVEDOR = "claude"
+    const val PROVEDOR = "groq"
+    const val CHAVE_API = "GROQ_KEY_PLACEHOLDER"
 
-    /** COLE A CHAVE DO CLAUDE AQUI, entre as aspas. */
-    const val CHAVE_API = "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 "
-
-    const val MODELO_CLAUDE = "claude-sonnet-4-5"
     const val MODELO_GEMINI = "gemini-2.0-flash"
     const val MODELO_GROQ   = "llama-3.3-70b-versatile"
     const val MODELO_OPENAI = "gpt-4o-mini"
@@ -34,13 +33,10 @@ Se nao souber algo, diga que nao sabe. Nunca invente dados.
 """
 
     val temChaveIA: Boolean
-        get() = CHAVE_API.isNotBlank() && CHAVE_API != "COLE_SUA_CHAVE_AQUI"
+        get() = CHAVE_API.isNotBlank() && CHAVE_API != "GROQ_KEY_PLACEHOLDER"
 
     val temChave: Boolean get() = temChaveIA
 
-    // ---------------------------------------------------------------
-    // ESCUTA CONTINUA (palavra-chave) - sem chave nenhuma
-    // ---------------------------------------------------------------
     const val MODELO_EMBUTIDO = "HEY_JARVIS"
     const val ARQUIVO_ONNX = "aura.onnx"
     const val USAR_MODELO_PERSONALIZADO = false
@@ -48,4 +44,6 @@ Se nao souber algo, diga que nao sabe. Nunca invente dados.
     const val LIMITE_DETECCAO = 0.5f
     const val INTERVALO_DETECCAO = 2000L
     const val SEGUNDOS_CONVERSA = 8
+
+    const val SEGUNDOS_BOTAO_VISIVEL = 10
 }
