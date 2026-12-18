@@ -17,12 +17,17 @@ object Config {
 
     const val NOME_ASSISTENTE = "Aura"
 
+    // ---------------------------------------------------------------
+    // INTELIGENCIA ARTIFICIAL
+    // O valor abaixo e substituido pelo workflow durante a compilacao.
+    // ---------------------------------------------------------------
     const val PROVEDOR = "groq"
     const val CHAVE_API = "GROQ_KEY_PLACEHOLDER"
 
     const val MODELO_GEMINI = "gemini-2.0-flash"
     const val MODELO_GROQ   = "llama-3.3-70b-versatile"
     const val MODELO_OPENAI = "gpt-4o-mini"
+    const val MODELO_CLAUDE = "claude-sonnet-4-5"
 
     const val PERSONALIDADE = """
 Voce e a Aura, uma assistente virtual brasileira, simpatica, direta e prestativa.
@@ -37,6 +42,9 @@ Se nao souber algo, diga que nao sabe. Nunca invente dados.
 
     val temChave: Boolean get() = temChaveIA
 
+    // ---------------------------------------------------------------
+    // ESCUTA CONTINUA (palavra-chave)
+    // ---------------------------------------------------------------
     const val MODELO_EMBUTIDO = "HEY_JARVIS"
     const val ARQUIVO_ONNX = "aura.onnx"
     const val USAR_MODELO_PERSONALIZADO = false
@@ -45,5 +53,9 @@ Se nao souber algo, diga que nao sabe. Nunca invente dados.
     const val INTERVALO_DETECCAO = 2000L
     const val SEGUNDOS_CONVERSA = 8
 
+    // ---------------------------------------------------------------
+    // BOTAO FLUTUANTE
+    // ---------------------------------------------------------------
+    /** Segundos que o botao fica visivel depois de ouvir "Aura". */
     const val SEGUNDOS_BOTAO_VISIVEL = 10
 }
