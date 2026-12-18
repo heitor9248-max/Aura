@@ -24,14 +24,17 @@ object Config {
     const val PROVEDOR = "groq"
     const val CHAVE_API = "GROQ_KEY_PLACEHOLDER"
 
+    // Dividido de proposito, para o workflow nao substituir esta parte.
+    private const val CHAVE_NAO_CONFIGURADA = "GROQ_KEY_" + "PLACEHOLDER"
+
     /**
      * Modelo usado. Precisa existir na SUA conta do Groq.
-     * Modelos disponiveis hoje: openai/gpt-oss-120b
-     *                           openai/gpt-oss-20b
-     *                           qwen/qwen3.6-27b
+     * Confirmados: openai/gpt-oss-120b
+     *              openai/gpt-oss-20b
      */
-    const val MODELO_GROQ   = "openai/gpt-oss-20b"
+    const val MODELO_GROQ = "openai/gpt-oss-20b"
 
+    // Mantidos por compatibilidade com o CerebroIA.kt
     const val MODELO_GEMINI = "gemini-2.0-flash"
     const val MODELO_OPENAI = "gpt-4o-mini"
     const val MODELO_CLAUDE = "claude-sonnet-4-5"
@@ -45,9 +48,10 @@ Se nao souber algo, diga que nao sabe. Nunca invente dados.
 """
 
     val temChaveIA: Boolean
-        get() = CHAVE_API.isNotBlank() && CHAVE_API != "GROQ_KEY_PLACEHOLDER"
+        get() = CHAVE_API.isNotBlank() && CHAVE_API != CHAVE_NAO_CONFIGURADA
 
-    val temChave: Boolean get() = temChaveIA
+    val temChave: Boolean
+        get() = temChaveIA
 
     // ---------------------------------------------------------------
     // ESCUTA CONTINUA (palavra-chave)
