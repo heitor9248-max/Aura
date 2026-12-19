@@ -10,6 +10,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.aura.assistente.AuraBotao
 import com.aura.assistente.core.Calculadora
 import com.aura.assistente.core.CerebroIA
 import com.aura.assistente.core.ComandosCelular
@@ -22,12 +23,8 @@ import kotlinx.coroutines.launch
 data class Mensagem(val de: String, val texto: String)
 
 /**
- * Liga a voz, os comandos de celular, a inteligencia artificial e a
- * escuta continua da palavra-chave.
- *
- * Fluxo da escuta continua (igual ao da Alexa):
- *   servico escuta "Aura" -> detecta -> avisa a tela -> a Aura acorda,
- *   escuta o comando -> responde -> volta a escutar "Aura".
+ * Liga a voz, os comandos de celular, a inteligencia artificial,
+ * a escuta continua da palavra-chave e o botao flutuante.
  */
 class AuraViewModel(app: Application) : AndroidViewModel(app) {
 
@@ -48,18 +45,14 @@ class AuraViewModel(app: Application) : AndroidViewModel(app) {
     private val _processando = mutableStateOf(false)
     val processando get() = _processando
 
-    /** Escuta continua ligada (servico rodando). */
     private val _escutaContinua = mutableStateOf(false)
     val escutaContinua get() = _escutaContinua
 
-    /** Texto curto mostrado abaixo da esfera. */
     private val _aviso = mutableStateOf("")
     val aviso get() = _aviso
 
-    /** Conversa encadeada: depois de acordar, escuta sem repetir "Aura". */
     private var conversaAberta = false
 
-    // ------------------------------------------------------------ Servico
     private val receptor = object : BroadcastReceiver() {
         override fun onReceive(ctx: Context?, intent: Intent?) {
             val texto = intent?.getStringExtra(ServicoEscuta.EXTRA_TEXTO).orEmpty()
@@ -75,10 +68,12 @@ class AuraViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     init {
-        voz.aoMudarEstado = { _ouvindo.value = it }
+        voz.aoMudarEstado = { estado ->
+            _ouvindo.value = estado
+            mostrarBotao(estado)
+        }
         voz.aoOuvir = { texto ->
             if (texto.isNotBlank()) tratar(texto, ecoar = true)
-            // Em conversa encadeada, volta a escutar sozinha
             else if (conversaAberta) encerrarConversa()
         }
 
@@ -87,26 +82,32 @@ class AuraViewModel(app: Application) : AndroidViewModel(app) {
             ContextCompat.RECEIVER_NOT_EXPORTED)
     }
 
-    /** A palavra "Aura" foi detectada pelo servico. */
+    /** Mostra ou esconde o botao flutuante conforme o estado da escuta. */
+    private fun mostrarBotao(ouvindoAgora: Boolean) {
+        try {
+            if (ouvindoAgora) AuraBotao.mostrar(getApplication())
+            else AuraBotao.esconder(getApplication())
+        } catch (e: Exception) {
+            // Sem a permissao "Exibir sobre outros apps" o Android recusa.
+        }
+    }
+
     private fun acordouComPalavra() {
         _conversa.add(Mensagem("voce", "(Aura)"))
         conversaAberta = true
         _ouvindo.value = true
+        mostrarBotao(true)
         ouvir()
     }
 
     private fun encerrarConversa() {
         conversaAberta = false
         _ouvindo.value = false
+        mostrarBotao(false)
         if (_escutaContinua.value) ServicoEscuta.iniciar(getApplication())
     }
 
     fun ligarEscutaContinua() {
-        if (false) {
-            _aviso.value = "A escuta continua esta pronta para uso: nenhuma chave e necessaria."
-            _conversa.add(Mensagem("aura", _aviso.value))
-            return
-        }
         ServicoEscuta.iniciar(getApplication())
         _escutaContinua.value = true
         _aviso.value = "Escuta continua ligada. Diga \"Aura\" a qualquer momento."
@@ -120,14 +121,17 @@ class AuraViewModel(app: Application) : AndroidViewModel(app) {
         _conversa.add(Mensagem("aura", _aviso.value))
     }
 
-    // ------------------------------------------------------------ Voz
-    fun ouvir() = voz.ouvir()
+    fun ouvir() {
+        mostrarBotao(true)
+        voz.ouvir()
+    }
 
     fun parar() {
         voz.pararDeOuvir()
         voz.pararDeFalar()
         _processando.value = false
         conversaAberta = false
+        mostrarBotao(false)
     }
 
     fun enviar(texto: String) {
@@ -135,7 +139,6 @@ class AuraViewModel(app: Application) : AndroidViewModel(app) {
         tratar(texto, ecoar = true)
     }
 
-    // ------------------------------------------------------------ Logica
     private fun tratar(frase: String, ecoar: Boolean = true) {
         if (ecoar) _conversa.add(Mensagem("voce", frase))
 
@@ -155,19 +158,21 @@ class AuraViewModel(app: Application) : AndroidViewModel(app) {
         comandos.executar(frase)?.let { responder(it); return }
 
         _processando.value = true
+        mostrarBotao(true)
         viewModelScope.launch {
             responder(cerebro.perguntar(frase))
             _processando.value = false
+            mostrarBotao(false)
         }
     }
 
     private fun responder(texto: String) {
         _conversa.add(Mensagem("aura", texto))
         voz.falar(texto)
-        // Depois de responder, volta a escutar "Aura" se a escuta estiver ligada
         if (conversaAberta) {
             _ouvindo.value = false
             conversaAberta = false
+            mostrarBotao(false)
             if (_escutaContinua.value) ServicoEscuta.iniciar(getApplication())
         }
     }
