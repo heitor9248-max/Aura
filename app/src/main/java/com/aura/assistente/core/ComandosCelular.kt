@@ -15,7 +15,11 @@ import android.provider.Settings
 import androidx.core.content.ContextCompat
 import java.net.URLEncoder
 
-/** Executa os comandos que mexem no proprio celular. */
+/**
+ * Executa os comandos que mexem no proprio celular.
+ * Devolve um texto curto: o que a Aura vai FALAR depois de agir,
+ * ou null quando o comando nao era de celular (e deve ir para a IA).
+ */
 class ComandosCelular(private val ctx: Context) {
 
     var lanternaAcesa = false
@@ -23,13 +27,14 @@ class ComandosCelular(private val ctx: Context) {
 
     fun executar(fraseOriginal: String): String? {
         val f = fraseOriginal.lowercase().trim()
-            .replace("á","a").replace("ã","a").replace("â","a")
-            .replace("é","e").replace("ê","e").replace("í","i")
-            .replace("ó","o").replace("ô","o").replace("ú","u")
-            .replace("ç","c")
+            .replace("á", "a").replace("ã", "a").replace("â", "a")
+            .replace("é", "e").replace("ê", "e").replace("í", "i")
+            .replace("ó", "o").replace("ô", "o").replace("ú", "u")
+            .replace("ç", "c")
 
         return when {
 
+            // ---------- APLICATIVOS ----------
             tem(f, "abra o whatsapp", "abrir whatsapp", "abre whatsapp") ->
                 abrirPacote("com.whatsapp", "WhatsApp")
 
@@ -51,6 +56,9 @@ class ComandosCelular(private val ctx: Context) {
             tem(f, "abra o tiktok", "abrir tiktok") ->
                 abrirPacote("com.zhiliaoapp.musically", "TikTok")
 
+            tem(f, "abra o picpay", "abrir picpay") ->
+                abrirPacote("com.picpay", "PicPay")
+
             tem(f, "abra a camera", "abrir camera") -> {
                 val i = Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -61,7 +69,7 @@ class ComandosCelular(private val ctx: Context) {
                 val i = Intent(Intent.ACTION_VIEW,
                     Uri.parse("content://media/internal/images/media"))
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                try { ctx.startActivity(i) } catch (e: Exception) {}
+                try { ctx.startActivity(i) } catch (e: Exception) { }
                 "Abrindo a galeria."
             }
 
@@ -83,17 +91,19 @@ class ComandosCelular(private val ctx: Context) {
                 "Abrindo o Bluetooth."
             }
 
-            tem(f, "acenda a lanterna", "ligue a lanterna", "ligar lanterna") -> {
+            // ---------- LANTERNA ----------
+            tem(f, "acenda a lanterna", "ligue a lanterna", "ligar lanterna", "acender lanterna") -> {
                 ligarLanterna(true); "Lanterna ligada."
             }
-            tem(f, "apague a lanterna", "desligue a lanterna", "desligar lanterna") -> {
+            tem(f, "apague a lanterna", "desligue a lanterna", "desligar lanterna", "apagar lanterna") -> {
                 ligarLanterna(false); "Lanterna desligada."
             }
 
-            tem(f, "aumente o volume", "aumenta o volume") -> {
+            // ---------- VOLUME ----------
+            tem(f, "aumente o volume", "aumenta o volume", "sobe o volume") -> {
                 ajustarVolume(AudioManager.ADJUST_RAISE, 2); "Volume aumentado."
             }
-            tem(f, "diminua o volume", "abaixe o volume") -> {
+            tem(f, "diminua o volume", "abaixe o volume", "baixa o volume") -> {
                 ajustarVolume(AudioManager.ADJUST_LOWER, 2); "Volume diminuido."
             }
             tem(f, "silencie", "modo silencioso", "deixe no silencioso") -> {
@@ -102,30 +112,33 @@ class ComandosCelular(private val ctx: Context) {
                 "Celular no modo silencioso."
             }
 
+            // ---------- ALARME ----------
             tem(f, "me acorde", "crie um alarme", "coloque um alarme", "despertador") -> alarme(f)
 
-            f.startsWith("pesquise ") || f.startsWith("pesquisar ") ||
-            f.startsWith("procure ") || f.startsWith("busque ") -> {
-                val termo = f.substringAfter(' ').trim()
-                if (termo.isBlank()) null else {
-                    val i = Intent(Intent.ACTION_WEB_SEARCH)
-                        .putExtra(SearchManager.QUERY, termo)
-                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    ctx.startActivity(i)
-                    "Pesquisando $termo."
+            // ---------- WHATSAPP ----------
+            f.startsWith("mande mensagem") || f.startsWith("envie mensagem") ||
+            f.startsWith("manda mensagem") || f.startsWith("mensagem para") -> {
+                val resto = f.substringAfter("mensagem").trim()
+                    .removePrefix("para").trim()
+                    .removePrefix("ao").removePrefix("a").trim()
+                if (resto.isBlank()) {
+                    abrirPacote("com.whatsapp", "WhatsApp")
+                } else {
+                    var nome = resto
+                    var msg = ""
+                    for (chave in listOf("dizendo que", "dizendo", "falando que",
+                                         "falando", "escrevendo")) {
+                        if (nome.contains(chave)) {
+                            msg = nome.substringAfter(chave).trim()
+                            nome = nome.substringBefore(chave).trim()
+                            break
+                        }
+                    }
+                    abrirWhatsApp(nome, msg)
                 }
             }
 
-            f.startsWith("youtube ") || tem(f, "no youtube", "no youtube ") -> {
-                val termo = f.removePrefix("youtube ").replace("no youtube", "").trim()
-                val i = Intent(Intent.ACTION_VIEW,
-                    Uri.parse("https://www.youtube.com/results?search_query=" +
-                        URLEncoder.encode(termo, "UTF-8")))
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                ctx.startActivity(i)
-                "Buscando $termo no YouTube."
-            }
-
+            // ---------- MAPAS ----------
             f.startsWith("navegue para ") || f.startsWith("me leve para ") ||
             f.startsWith("rota para ") -> {
                 val destino = f.substringAfter(" para ").trim()
@@ -145,31 +158,64 @@ class ComandosCelular(private val ctx: Context) {
                 }
             }
 
+            // ---------- TELEFONE ----------
             f.startsWith("ligue para ") || f.startsWith("ligar para ") -> {
                 val nome = f.substringAfter(" para ").trim()
                 if (nome.isBlank()) null else ligar(nome)
             }
 
-            f.startsWith("mande mensagem") || f.startsWith("envie mensagem") ||
-            f.startsWith("manda mensagem") -> {
-                val resto = f.substringAfter("mensagem").trim()
-                    .removePrefix("para").trim()
-                if (resto.isBlank()) {
-                    abrirPacote("com.whatsapp", "WhatsApp")
-                } else {
-                    val nome = resto.substringBefore("dizendo").substringBefore("falando").trim()
-                    val msg = if (resto.contains("dizendo"))
-                        resto.substringAfter("dizendo").trim() else ""
-                    abrirWhatsApp(nome, msg)
+            // ---------- YOUTUBE COM BUSCA ----------
+            f.startsWith("youtube ") || f.contains("no youtube") ||
+            f.startsWith("toque ") || f.startsWith("coloque ") -> {
+                var termo = f
+                    .replace("no youtube", "")
+                    .replace("youtube", "")
+                    .removePrefix("toque ")
+                    .removePrefix("coloque ")
+                    .replace("a musica de", "")
+                    .replace("a musica do", "")
+                    .replace("a musica da", "")
+                    .replace("a musica", "")
+                    .replace("musica de", "")
+                    .replace("musica do", "")
+                    .replace("musica da", "")
+                    .replace("musica", "")
+                    .replace(" de ", " ")
+                    .replace(" do ", " ")
+                    .replace(" da ", " ")
+                    .trim()
+                if (termo.isBlank()) null else {
+                    val i = Intent(Intent.ACTION_VIEW,
+                        Uri.parse("https://www.youtube.com/results?search_query=" +
+                            URLEncoder.encode(termo, "UTF-8")))
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    ctx.startActivity(i)
+                    "Abrindo o YouTube com $termo."
                 }
             }
 
+            // ---------- PESQUISA ----------
+            f.startsWith("pesquise ") || f.startsWith("pesquisar ") ||
+            f.startsWith("procure ") || f.startsWith("busque ") -> {
+                val termo = f.substringAfter(" ").trim()
+                if (termo.isBlank()) null else {
+                    val i = Intent(Intent.ACTION_WEB_SEARCH)
+                        .putExtra(SearchManager.QUERY, termo)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    ctx.startActivity(i)
+                    "Pesquisando $termo."
+                }
+            }
+
+            // ---------- BATERIA ----------
             tem(f, "nivel da bateria", "quanta bateria", "como esta a bateria") ->
                 nivelBateria()
 
             else -> null
         }
     }
+
+    // ----------------------------- Implementacoes -----------------------------
 
     private fun tem(texto: String, vararg chaves: String) =
         chaves.any { texto.contains(it) }
@@ -249,20 +295,38 @@ class ComandosCelular(private val ctx: Context) {
     }
 
     private fun abrirWhatsApp(nomeContato: String, mensagem: String): String {
+        val temWhats = try {
+            ctx.packageManager.getPackageInfo("com.whatsapp", 0); true
+        } catch (e: Exception) { false }
+
         val numero = buscarNumero(nomeContato)
-        val i = if (numero != null) {
-            val limpo = numero.replace(Regex("[^0-9+]"), "")
-            Intent(Intent.ACTION_VIEW,
-                Uri.parse("https://wa.me/$limpo?text=" +
-                    URLEncoder.encode(mensagem, "UTF-8")))
-        } else {
-            Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:"))
-                .putExtra("sms_body", mensagem)
+
+        val i = when {
+            numero != null -> {
+                val limpo = numero.replace(Regex("[^0-9+]"), "")
+                val texto = if (mensagem.isBlank()) "" else
+                    "?text=" + URLEncoder.encode(mensagem, "UTF-8")
+                Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/$limpo$texto"))
+            }
+            temWhats -> {
+                Intent(Intent.ACTION_VIEW,
+                    Uri.parse("https://wa.me/?text=" +
+                        URLEncoder.encode(mensagem, "UTF-8")))
+            }
+            else -> {
+                Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:"))
+                    .putExtra("sms_body", mensagem)
+            }
         }
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
         return try {
             ctx.startActivity(i)
-            "Preparei a mensagem para $nomeContato."
+            when {
+                numero == null -> "Nao achei $nomeContato nos contatos. Abri o mensageiro para voce escolher."
+                mensagem.isBlank() -> "Abri a conversa com $nomeContato."
+                else -> "Mensagem escrita para $nomeContato. Toque em enviar."
+            }
         } catch (e: Exception) { "Nao consegui abrir o mensageiro." }
     }
 
