@@ -12,7 +12,7 @@ import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
-import android.view.animation.LinearEasing
+import android.view.animation.LinearInterpolator
 import android.widget.ImageView
 import com.aura.assistente.core.Config
 
@@ -38,6 +38,8 @@ class AuraBotao : Service() {
     private var toqueY = 0f
     private var arrastando = false
 
+    private val esconderDepois = Runnable { esconder() }
+
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onCreate() {
@@ -54,7 +56,6 @@ class AuraBotao : Service() {
         return START_NOT_STICKY
     }
 
-    /** Cria e mostra o botao, se ainda nao estiver na tela. */
     private fun mostrar() {
         if (visao != null) {
             reagendarSaida()
@@ -71,8 +72,7 @@ class AuraBotao : Service() {
             WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.WRAP_CONTENT,
             tipo,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-                WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
             PixelFormat.TRANSLUCENT
         ).apply {
             gravity = Gravity.TOP or Gravity.START
@@ -83,7 +83,6 @@ class AuraBotao : Service() {
         val v = LayoutInflater.from(this).inflate(R.layout.widget_botao, null)
         val icone = v.findViewById<ImageView>(R.id.botao_aura)
 
-        // Arrastar o botao pela tela
         icone.setOnTouchListener { _, evento ->
             when (evento.action) {
                 MotionEvent.ACTION_DOWN -> {
@@ -97,7 +96,7 @@ class AuraBotao : Service() {
                 MotionEvent.ACTION_MOVE -> {
                     val dx = evento.rawX - toqueX
                     val dy = evento.rawY - toqueY
-                    if (dx > 12f || dy > 12f || dx < -12f || dy < -12f) arrastando = true
+                    if (dx > 12f || dx < -12f || dy > 12f || dy < -12f) arrastando = true
                     p.x = (xInicial + dx).toInt()
                     p.y = (yInicial + dy).toInt()
                     janela?.updateViewLayout(visao, p)
@@ -120,19 +119,17 @@ class AuraBotao : Service() {
             iniciarPulso(icone)
             reagendarSaida()
         } catch (e: Exception) {
-            // Sem a permissao "Exibir sobre outros apps" o Android recusa aqui.
             visao = null
             stopSelf()
         }
     }
 
-    /** Faz o circulo pulsar enquanto esta visivel. */
     private fun iniciarPulso(icone: ImageView) {
         animacao?.cancel()
         animacao = ValueAnimator.ofFloat(1f, 1.15f, 1f).apply {
             duration = 1400
             repeatCount = ValueAnimator.INFINITE
-            interpolator = LinearEasing
+            interpolator = LinearInterpolator()
             addUpdateListener {
                 val e = it.animatedValue as Float
                 icone.scaleX = e
@@ -146,8 +143,6 @@ class AuraBotao : Service() {
         visao?.removeCallbacks(esconderDepois)
         visao?.postDelayed(esconderDepois, Config.SEGUNDOS_BOTAO_VISIVEL * 1000L)
     }
-
-    private val esconderDepois = Runnable { esconder() }
 
     private fun esconder() {
         animacao?.cancel()
